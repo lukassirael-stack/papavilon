@@ -1,7 +1,7 @@
 /* Outdoor Magic Games — společné drobnosti pro stránky */
 window.OMG = {
   REGISTRACE_OD: '2026-11-27T00:00:00+01:00',
-  FINALE: '2026-12-24T10:00:00+01:00',
+  FINALE: '2026-12-30T10:00:00+01:00',
   CENA: 300,
 
   registraceOtevrena() { return Date.now() >= new Date(this.REGISTRACE_OD).getTime(); },

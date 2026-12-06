@@ -86,7 +86,7 @@
     </div>
     <div class="svicky" id="svicky"></div>
     <div id="kapitoly"></div>
-    <p class="hra-pata">Ulož si tuto stránku do telefonu. Hraješ kdykoli až do 24. 12. · <a href="/pravidla">Pravidla hry</a></p>
+    <p class="hra-pata">Ulož si tuto stránku do telefonu. Hraješ kdykoli až do 30. 12. · <a href="/pravidla">Pravidla hry</a></p>
   </section>
 </main>
 
@@ -500,7 +500,7 @@
       }
       if (akce === 'znameni_obnov') return;
       if (d.vysledek === 'spravne' && b.dataset.taj) { oslava(kapitola(b.dataset.taj)); return; }
-      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Krystaly zapsány. Na Štědrý den držte palce!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
+      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Krystaly zapsány. Držte palce na 30. 12.!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
       else if (d.vysledek === 'spatne' && b.dataset.taj) zprava(id, `Tahle slova Papavilon ještě nepoznává. Na svém místě stojí ${d.mist} z ${d.pismen} písmen.${d.pokusy === 3 ? ' Papavilon teď nabízí radu za dobrý skutek.' : ''}`, false);
       else if (d.vysledek === 'spatne') { zprava(id, 'Tohle to není. Zkus to znovu.', false); const v = document.getElementById('odp-' + id); if (v) { v.value = odpoved; v.focus(); } }
     } catch (err) { zprava(id, err.message, false); b.disabled = false; }
