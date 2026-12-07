@@ -35,15 +35,8 @@
   <div class="kicker">VELKÁ VÁNOČNÍ JÍZDA 2026</div>
   <h2 class="zlata">Vstupenka pro tým</h2>
 
-  <!-- před otevřením registrace -->
-  <section id="zavreno" class="skryt">
-    <p class="lead">Prodej vstupenek se otevírá <b style="color:var(--gold)" id="z-datum">brzy</b>. Do té doby si připrav tým a vyber jméno.</p>
-    <div class="odpocet" id="odpocet"></div>
-    <p class="stred"><a class="btn sec" href="/">Zpět na hlavní stránku</a></p>
-  </section>
-
   <!-- formulář -->
-  <section id="formular" class="skryt">
+  <section id="formular">
     <p class="lead">Vstupenka za <b style="color:var(--gold)">300 Kč</b> platí pro tým až 4 hráčů a všechny čtyři kapitoly. 5. a 6. hráč za 80 Kč. Po zaplacení přijde e-mail s odkazem do hry, kde tým pojmenuješ. Do cíle dojde každý tým, každý hráč dostane dárek a je v závěrečném losování.</p>
     <div id="zruseno" class="alert info skryt" style="margin-bottom:16px">Platba čeká na dokončení. Pokračuj prosím znovu tlačítkem níže.</div>
     <form class="card form" id="f" novalidate>
@@ -96,14 +89,6 @@
 (function(){
   const q = new URLSearchParams(location.search);
   const beta = q.get('beta') || '';
-  const zav = document.getElementById('zavreno'), form = document.getElementById('formular');
-
-  OMG.stav().then(s => {
-    if (s.otevreno || OMG.registraceOtevrena() || beta) return form.classList.remove('skryt');
-    zav.classList.remove('skryt');
-    document.getElementById('z-datum').textContent = OMG.datumDlouhe(OMG.REGISTRACE_OD);
-    OMG.odpocet(document.getElementById('odpocet'), OMG.REGISTRACE_OD, () => { zav.classList.add('skryt'); form.classList.remove('skryt'); });
-  });
   if (q.get('zruseno')) document.getElementById('zruseno').classList.remove('skryt');
 
   const cenaZa = (n) => 300 + Math.max(0, n - 4) * 80;
