@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Cormorant+Garamond:wght@500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
-<link rel="stylesheet" href="/styl.css?v=20261123k">
+<link rel="stylesheet" href="/styl.css?v=20261213a">
 </head>
 <body class="page">
 <header class="top">
@@ -85,6 +85,7 @@
       <div class="hra-ozdoba"><i></i><b>❖</b><i></i></div>
     </div>
     <div class="svicky" id="svicky"></div>
+    <p class="svicky-rada" id="svicky-rada">Klepni na svíčku a otevře se její kapitola.</p>
     <div id="kapitoly"></div>
     <p class="hra-pata">Ulož si tuto stránku do telefonu. Hraješ kdykoli až do 30. 12. · <a href="/pravidla">Pravidla hry</a></p>
   </section>
@@ -340,7 +341,7 @@
       ${radaPoselstvi(kp.id)}
       ${zbyva ? `<p class="oslava-dalsi">${rozehrana ? `${OMG.esc(rozehrana.kp.nazev)} je otevřená, další část čeká na tvoji tajenku.` : (dalsi ? `Cesta k další části se otevře ${OMG.datum(dalsi.kp.otevreno_od)}` : '')}</p>` : ''}
       ${HLAS_OSLAVY[kp.poradi] ? '<button type="button" class="btn sec mala oslava-hlas" aria-label="Papavilonův hlas">▶ Poslechni si Papavilona</button>' : ''}
-      <button type="button" class="btn oslava-dal">Pokračovat</button></div>`;
+      <button type="button" class="btn oslava-dal">${rozehrana ? `Otevřít: ${OMG.esc(rozehrana.kp.nazev)}` : 'Pokračovat'}</button></div>`;
     document.body.appendChild(el); document.body.classList.add('bez-posunu');
     const tl = el.querySelector('.oslava-hlas');
     if (tl) {
@@ -350,7 +351,10 @@
       tl.addEventListener('click', () => { if (a.paused) { if (a.ended) a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); });
       setTimeout(() => { try { a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }, 500);
     }
-    const zavri = () => { if (hlas) { try { hlas.pause(); } catch (e) {} } el.remove(); document.body.classList.remove('bez-posunu'); const p = document.getElementById('poselstvi'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const zavri = () => { if (hlas) { try { hlas.pause(); } catch (e) {} } el.remove(); document.body.classList.remove('bez-posunu');
+      // další svíčka už hoří: po oslavě ji rovnou otevři, ať tým pokračuje bez hledání
+      if (rozehrana) { aktivni = rozehrana.kp.id; vybrane = null; vykresliHru(); const sv = document.getElementById('svicky'); if (sv) sv.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const p = document.getElementById('poselstvi'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     el.querySelector('.oslava-dal').addEventListener('click', zavri);
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape') zavri(); });
     el.querySelector('.oslava-dal').focus();
