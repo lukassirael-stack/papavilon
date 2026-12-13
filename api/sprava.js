@@ -42,6 +42,15 @@ export default async function handler(req, res) {
           sb.from('omg_stanoviste').select('*').order('kapitola_id').order('poradi'),
         ]);
         const t = tymy || [];
+        // postup týmů hrou: stav každého světla + čas posledního tahu
+        const idTymu = new Set(t.map((x) => x.id));
+        const [{ data: pokrokVse }, { data: tahy }] = await Promise.all([
+          sb.from('omg_pokrok').select('tym_id, stanoviste_id, pokusy, vyreseno_at, preskoceno, odpoved, znameni').limit(20000),
+          sb.from('omg_pokusy').select('tym_id, created_at').order('created_at', { ascending: false }).limit(5000),
+        ]);
+        const pokrok = (pokrokVse || []).filter((p) => idTymu.has(p.tym_id));
+        const posledniTah = {};
+        for (const x of tahy || []) if (!posledniTah[x.tym_id]) posledniTah[x.tym_id] = x.created_at;
         const od = await registraceOd();
         return res.status(200).json({
           prodej: { registrace_od: od, otevreno: Date.now() >= new Date(od).getTime() },
@@ -53,7 +62,7 @@ export default async function handler(req, res) {
             trzba: t.filter((x) => x.stav === 'zaplaceno').reduce((s, x) => s + (x.castka || 0), 0),
           },
           predpremiera: { pocet: t.filter((x) => x.predpremiera).length, max: PREDPREMIERA_MAX },
-          tymy: t, kapitoly: kapitoly || [], stanoviste: stanoviste || [], skutky: await seznamSkutku(),
+          tymy: t, kapitoly: kapitoly || [], stanoviste: stanoviste || [], pokrok, posledni_tah: posledniTah, skutky: await seznamSkutku(),
         });
       }
 

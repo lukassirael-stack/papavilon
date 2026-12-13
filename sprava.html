@@ -31,6 +31,16 @@
 .tym .akce{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .tym .akce button,.tym .akce a{font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid rgba(246,198,106,.4);background:rgba(30,24,84,.6);color:var(--ink);font-family:inherit;cursor:pointer;text-align:center;white-space:nowrap}
 .tym .akce button.hlavni{background:linear-gradient(180deg,#6a2fb0,#3b1878);border-color:var(--gold);color:#ffe7a6}
+.postup{grid-column:1/-1;border-top:1px solid rgba(246,198,106,.18);padding-top:10px;font-size:15px;color:#cdbfa6}
+.postup .sv{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.postup .sv span{padding:3px 10px;border-radius:999px;border:1px solid rgba(246,198,106,.3);background:rgba(30,24,84,.5);white-space:nowrap}
+.postup .sv span.hori{border-color:var(--gold);color:#ffe7a6;background:rgba(90,40,170,.45)}
+.postup .sv span.hraje{border-color:var(--ok);color:var(--ok)}
+.postup .sv span.zam{opacity:.55}
+.postup details{margin-top:8px}.postup summary{cursor:pointer;color:var(--gold);font-size:14px}
+.postup table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.postup td{padding:3px 8px 3px 0;vertical-align:top;border-bottom:1px solid rgba(246,198,106,.1)}
+.postup td.k{color:var(--gold);white-space:nowrap}.postup td.ok{color:var(--ok);white-space:nowrap}.postup td.ted{color:var(--warn);white-space:nowrap}
 .st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;letter-spacing:.04em}
 .st.ceka{background:rgba(255,179,107,.2);color:var(--warn)}.st.zap{background:rgba(126,224,160,.2);color:var(--ok)}.st.zrus{background:rgba(255,120,140,.2);color:#ffb0b0}
 @media (max-width:560px){.tym{grid-template-columns:1fr}.tym .akce{flex-direction:row;flex-wrap:wrap}}
@@ -187,6 +197,33 @@
   $('#prodej-od').addEventListener('click', () => { const v = $('#prodej-datum').value; if (!v) return alert('Vyber datum a čas.'); nastavProdej({ rezim: 'od', registrace_od: new Date(v).toISOString() }); });
   $('#prodej-zavrit').addEventListener('click', () => nastavProdej({ rezim: 'zavrit' }, 'Zavřít prodej? Koupené vstupenky a hra týmů běží dál, jen nové vstupenky nepůjdou koupit.'));
 
+  // ── postup týmu hrou: svíčky, světla, dobré skutky, poslední tah ──
+  function postupTymu(t) {
+    if (!(t.stav === 'zaplaceno' && t.nazev_tymu)) return '';
+    const mapa = new Map((data.pokrok || []).filter(p => p.tym_id === t.id).map(p => [p.stanoviste_id, p]));
+    let skutky = 0, radky = '', hotoveCelkem = 0, vseCelkem = 0;
+    const svicky = data.kapitoly.filter(k => k.aktivni).map(k => {
+      const st = data.stanoviste.filter(s => s.kapitola_id === k.id && s.aktivni);
+      const otevrena = Date.now() >= new Date(k.otevreno_od).getTime() || (t.predpremiera && k.poradi === 1);
+      let hotovo = 0, dalsi = true;
+      st.forEach(s => {
+        const p = mapa.get(s.id) || {}, je = !!p.vyreseno_at;
+        Object.values(p.znameni || {}).forEach(z => { if (z && z.skutek_at) skutky++; });
+        if (je) hotovo++;
+        const ted = !je && otevrena && dalsi;
+        const stavTxt = je ? `✓ ${p.preskoceno ? 'přeskočeno' : OMG.esc(p.odpoved || 'hotovo')}` : (ted ? `▶ právě tady${p.pokusy ? ` · pokusů ${p.pokusy}` : ''}` : (otevrena ? 'čeká' : 'zamčeno'));
+        radky += `<tr><td class="k">${k.poradi}.${s.poradi}</td><td>${OMG.esc(s.nazev || s.typ)}</td><td class="${je ? 'ok' : (ted ? 'ted' : '')}">${stavTxt}</td><td>${je ? fmt(p.vyreseno_at) : ''}</td></tr>`;
+        if (!je) dalsi = false;
+      });
+      hotoveCelkem += hotovo; vseCelkem += st.length;
+      const cela = st.length > 0 && hotovo === st.length;
+      return `<span class="${cela ? 'hori' : (!otevrena ? 'zam' : (hotovo ? 'hraje' : ''))}">${cela ? '🕯' : ''} ${k.poradi}. svíčka ${otevrena ? `${hotovo}/${st.length}` : 'zamčeno'}</span>`;
+    }).join('');
+    const tah = (data.posledni_tah || {})[t.id];
+    return `<div class="postup"><div class="sv">${svicky}<small>celkem ${hotoveCelkem}/${vseCelkem} světel · dobré skutky ${skutky} · poslední tah ${tah ? fmt(tah) : 'zatím žádný'}</small></div>
+      <details><summary>Světlo po světle</summary><table>${radky}</table></details></div>`;
+  }
+
   // ── týmy ──────────────────────────────────────────────────────
   function vykresliTymy() {
     vykresliProdej();
@@ -210,6 +247,7 @@
           ${t.stav === 'zaplaceno' ? `<button data-a="odkaz">Poslat odkaz</button><a href="/tym?k=${t.token}" target="_blank">Otevřít tým</a><button data-a="predpremiera">${t.predpremiera ? 'Ukončit předpremiéru' : `Předpremiéra (${(data.predpremiera || {}).pocet || 0}/${(data.predpremiera || {}).max || 10})`}</button>` : ''}
           <button data-a="poznamka">Poznámka</button>
         </div>
+        ${postupTymu(t)}
       </div>`).join('') : '<p class="stred" style="color:#cdbfa6">Nic tu zatím není.</p>';
   }
   $('#tymy').addEventListener('click', async (e) => {
