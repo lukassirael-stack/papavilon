@@ -5,7 +5,7 @@
 // ════════════════════════════════════════════════════════════════════
 
 import { supabase, cors, jeAdmin, normalizuj, verejnyTym } from '../lib/spolecne.js';
-import { stavHry, ulozKrystaly, vylosujSkutek, tajenkaInfo, POKUSU_NA_ZNAMENI, POKUSU_PRED_RADOU } from '../lib/hra.js';
+import { stavHry, ulozKrystaly, vylosujSkutek, tajenkaInfo, cestaInfo, POKUSU_NA_ZNAMENI, POKUSU_PRED_RADOU } from '../lib/hra.js';
 
 export default async function handler(req, res) {
   if (cors(req, res)) return;
@@ -74,6 +74,30 @@ export default async function handler(req, res) {
       await sb.from('omg_pokrok').update({ znameni: zapis, ...(p && p.vyreseno_at ? { odpoved: pismena } : {}) }).eq('tym_id', tym.id).eq('stanoviste_id', sid);
       await sb.from('omg_pokusy').insert({ tym_id: tym.id, stanoviste_id: sid, odpoved: `${z.id} dobrý skutek: ${popis}`.substring(0, 400), spravne: true });
       return odpovez('skutek_hotovo');
+    }
+
+    // ── cesta k pokladu: rada, kde poklad hledat, za dobrý skutek (krok po kroku; jde i po klepnutí na Pokračovat) ──
+    if (d.akce === 'cesta_vyber' || d.akce === 'cesta_hotovo') {
+      const c = cestaInfo(plne, p);
+      if (!c.kroky.length || stan.stav === 'zamceno') return res.status(400).json({ chyba: 'Tady Papavilon cestu neukazuje.' });
+      if (c.hotove >= c.kroky.length) return res.status(400).json({ chyba: 'Papavilon už ukázal celou cestu.' });
+      const zapis = { ...((p && p.znameni) || {}) };
+      const uloz = () => sb.from('omg_pokrok').upsert({ tym_id: tym.id, stanoviste_id: sid, pokusy: p?.pokusy || 0, znameni: zapis }, { onConflict: 'tym_id,stanoviste_id' });
+      const odpovez = async (vysledek) => res.status(200).json({ vysledek, hra: await stavHry(tym, { admin }), tym: verejnyTym(tym) });
+
+      if (d.akce === 'cesta_vyber') {
+        if (c.cekajici && !d.jiny) return odpovez('cesta');
+        zapis[c.klic] = { skutek: await vylosujSkutek(tym.id, c.cekajici ? c.cekajici.skutek : null) };
+        await uloz();
+        return odpovez('cesta');
+      }
+      if (!c.cekajici) return res.status(400).json({ chyba: 'Nejdřív si nech vylosovat dobrý skutek.' });
+      const popis = String(d.popis || '').trim().replace(/\s+/g, ' ').substring(0, 300);
+      if (popis.length < 10) return res.status(400).json({ chyba: 'Napište aspoň jednou větou, co jste udělali.' });
+      zapis[c.klic] = { ...c.cekajici, skutek_popis: popis, skutek_at: ted };
+      await uloz();
+      await sb.from('omg_pokusy').insert({ tym_id: tym.id, stanoviste_id: sid, odpoved: `cesta k pokladu, dobrý skutek: ${popis}`.substring(0, 400), spravne: true });
+      return odpovez('cesta_hotovo');
     }
 
     if (stan.stav === 'vyreseno' || stan.stav === 'preskoceno') return res.status(200).json({ vysledek: 'hotovo', hra, tym: verejnyTym(tym) });

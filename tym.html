@@ -331,7 +331,11 @@
   // oslava po složení tajenky: celá obrazovka, ať je jasné, že část poselství zapadla
   function oslava(kp) {
     const casti = castiPoselstvi(), i = casti.findIndex(c => c.kp.id === kp.id), ja = casti[i] || {}, mam = casti.filter(c => c.slova).length, zbyva = casti.length - mam;
-    const dalsi = casti.find(c => !c.slova && !c.kp.otevrena), rozehrana = casti.find(c => !c.slova && c.kp.otevrena);
+    const dalsi = casti.find(c => !c.slova && !c.kp.otevrena);
+    // v téhle kapitole ještě něco čeká (cesta k pokladu)? Pak tým po oslavě zůstává tady.
+    const zbyvaTady = (kp.stanoviste || []).some(s => s.stav === 'otevreno');
+    const rozehrana = zbyvaTady ? null : casti.find(c => !c.slova && c.kp.otevrena);
+    const zaver = zbyva === 0 && SLOVO_OSLAVY[kp.poradi], hlasSrc = HLAS_OSLAVY[kp.poradi] && (zbyva === 0 || !SLOVO_OSLAVY[kp.poradi]) ? HLAS_OSLAVY[kp.poradi] : null;
     const jiskry = Array.from({ length: 28 }, (_, n) => `<i style="left:${(n * 37) % 100}%;animation-delay:${((n * 53) % 30) / 10}s;animation-duration:${3 + (n % 5) * .5}s"></i>`).join('');
     const el = document.createElement('div');
     el.className = 'oslava'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Část poselství zapadla');
@@ -339,15 +343,15 @@
       <img class="oslava-papavilon" src="/img/pozy/papavilon-17-tanci.webp" alt="Papavilon tančí radostí">
       <div class="oslava-stitek">${RADOVE[i] || (i + 1) + '.'} část poselství zapadla!</div>
       <div class="oslava-slova">${OMG.esc(ja.slova || '')}</div>
-      ${SLOVO_OSLAVY[kp.poradi] ? `<p class="oslava-rec dlouha">„${OMG.esc(SLOVO_OSLAVY[kp.poradi])}“</p>` : `<p class="oslava-rec">„Výborně, poutníci! ${OMG.esc(kp.nazev)} hoří a ${(RADOVE[i] || '').toLowerCase()} část mého poselství je vaše. ${zbyva === 0 ? 'Všechny části jsou pohromadě!' : zbyva === 1 ? 'Čeká na vás ještě jedna.' : zbyva === 2 ? 'Čekají na vás ještě dvě.' : zbyva === 3 ? 'Čekají na vás ještě tři.' : `Čeká na vás ještě ${zbyva} dalších.`}“</p>`}
+      ${zaver ? `<p class="oslava-rec dlouha">„${OMG.esc(SLOVO_OSLAVY[kp.poradi])}“</p>` : `<p class="oslava-rec">„Výborně, poutníci! ${OMG.esc(kp.nazev)} hoří a ${(RADOVE[i] || '').toLowerCase()} část mého poselství je vaše. ${zbyva === 0 ? 'Všechny části jsou pohromadě!' : zbyva === 1 ? 'Čeká na vás ještě jedna.' : zbyva === 2 ? 'Čekají na vás ještě dvě.' : zbyva === 3 ? 'Čekají na vás ještě tři.' : `Čeká na vás ještě ${zbyva} dalších.`}“</p>`}
       ${radaPoselstvi(kp.id)}
       ${zbyva ? `<p class="oslava-dalsi">${rozehrana ? `${OMG.esc(rozehrana.kp.nazev)} je otevřená, další část čeká na tvoji tajenku.` : (dalsi ? `Cesta k další části se otevře ${OMG.datum(dalsi.kp.otevreno_od)}` : '')}</p>` : ''}
-      ${HLAS_OSLAVY[kp.poradi] ? '<button type="button" class="btn sec mala oslava-hlas" aria-label="Papavilonův hlas">▶ Poslechni si Papavilona</button>' : ''}
+      ${hlasSrc ? '<button type="button" class="btn sec mala oslava-hlas" aria-label="Papavilonův hlas">▶ Poslechni si Papavilona</button>' : ''}
       <button type="button" class="btn oslava-dal">${rozehrana ? `Otevřít: ${OMG.esc(rozehrana.kp.nazev)}` : 'Pokračovat'}</button></div>`;
     document.body.appendChild(el); document.body.classList.add('bez-posunu');
     const tl = el.querySelector('.oslava-hlas');
     if (tl) {
-      const a = (hlas && hlas.src.endsWith(HLAS_OSLAVY[kp.poradi])) ? hlas : new Audio(HLAS_OSLAVY[kp.poradi]); hlas = a; a.muted = false;
+      const a = (hlas && hlas.src.endsWith(hlasSrc)) ? hlas : new Audio(hlasSrc); hlas = a; a.muted = false;
       const popis = () => { tl.textContent = a.paused ? '▶ Poslechni si Papavilona' : '❚❚ Papavilon mluví'; };
       ['play', 'pause', 'ended'].forEach(u => a.addEventListener(u, popis));
       tl.addEventListener('click', () => { if (a.paused) { if (a.ended) a.currentTime = 0; a.play().catch(() => {}); } else a.pause(); });
@@ -402,6 +406,17 @@
       <textarea id="sk-${s.id}-rada" maxlength="300" placeholder="Jednou větou napište, co jste udělali."></textarea>
       <div class="akce"><button class="btn mala" data-akce="rada_hotovo" data-id="${s.id}">Skutek je hotový</button><button class="btn sec mala" data-akce="rada_vyber" data-jiny="1" data-id="${s.id}">Vylosovat jiný</button></div></div></div>`;
   }
+  // cesta k pokladu: rady, které si tým vysloužil, a nabídka další rady za dobrý skutek
+  function cestaKarta(s) {
+    const c = s.cesta; if (!c) return '';
+    const rady = (c.rady || []).map((r, i) => `<div class="zn-stav sviti cesta-rada"><b>Papavilonova ${i + 1}. rada:</b> ${OMG.esc(r)}</div>`).join('');
+    if (!c.dalsi) return rady ? `<div class="rada">${rady}</div>` : '';
+    if (!c.skutek) return `<div class="rada">${rady}<div class="zn-stav stin"><b>Hledáte a hledáte?</b> Papavilon rád ukáže cestu. Za vánoční dobrý skutek vám ${c.rady && c.rady.length ? 'prozradí víc' : 'napoví, kde poklad hledat'}.</div><div class="akce"><button class="btn sec mala" data-akce="cesta_vyber" data-id="${s.id}">${c.rady && c.rady.length ? 'Chci další radu za dobrý skutek' : 'Chci radu za dobrý skutek'}</button></div></div>`;
+    return `<div class="rada">${rady}<div class="skutek"><div class="sk-nadpis">VÁŠ VÁNOČNÍ DOBRÝ SKUTEK</div><div class="sk-text">${OMG.esc(c.skutek)}</div>
+      <div class="sk-kdo">Vyberte jednoho z týmu, kdo skutek udělá. Střihněte si o to kámen, nůžky, papír! Papavilon vám pak ukáže cestu.</div>
+      <textarea id="sk-${s.id}-cesta" maxlength="300" placeholder="Jednou větou napište, co jste udělali."></textarea>
+      <div class="akce"><button class="btn mala" data-akce="cesta_hotovo" data-id="${s.id}">Skutek je hotový</button><button class="btn sec mala" data-akce="cesta_vyber" data-jiny="1" data-id="${s.id}">Vylosovat jiný</button></div></div></div>`;
+  }
   // u tajenky: kolik písmen ještě čeká na dobrý skutek
   function cekaNaSkutek(kp) {
     const n = (kp.stanoviste || []).flatMap(x => x.znameni || []).filter(z => z.stav === 'stin').length;
@@ -420,7 +435,9 @@
   }
 
   function vykresliSvetlo(s, kp) {
-    if (s.stav === 'zamceno') return `<div class="svetlo zamceno">✦ ${s.poradi}. světlo se ukáže, až rozsvítíš předchozí.</div>`;
+    if (s.stav === 'zamceno') return s.ceka_na_poselstvi
+      ? `<div class="svetlo zamceno">✦ <b>Cesta k pokladu se otevře s celým poselstvím.</b> Složte tajenky i u ostatních svíček: klepněte nahoře na svíčku, které část poselství ještě chybí.</div>`
+      : `<div class="svetlo zamceno">✦ ${s.poradi}. světlo se ukáže, až rozsvítíš předchozí.</div>`;
     const PIN = '<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 25C4 16 1 12.5 1 9a9 9 0 0118 0c0 3.500-3 7-9 16z" fill="#c9302c" stroke="#7d1512" stroke-width="1"/><circle cx="10" cy="9" r="3.4" fill="#fff"/></svg>';
     const hlava = `<div class="sv-hlava">${s.obrazek_url ? `<img class="sv-obr" src="${OMG.esc(s.obrazek_url)}" alt="" loading="lazy">` : ''}<div class="sv-nadpis"><h4>${s.poradi}. ${OMG.esc(s.nazev)}</h4>
       ${s.misto ? `<div class="misto">${PIN}${OMG.esc(s.misto)}</div>` : ''}</div></div><div class="sv-linka"><b></b></div>`;
@@ -430,7 +447,7 @@
       return `<div class="svetlo vyreseno" id="svetlo-${s.id}">${hlava}<div class="pis-rada">${(s.znameni || []).map(z => dlazdice(z, `pd-${s.id}-${z.id}`)).join('')}</div><div class="hotovo">${vse ? '✓ Rozsvíceno, všechna písmena svítí' : '✓ Světlo svítí. Skryté písmeno ✧ rozzáří vánoční dobrý skutek.'}</div>${vse ? '' : vykresliZnameni(s, 'stin')}${obnov}<div class="zprava" id="zpr-${s.id}"></div></div>`;
     }
     if (s.stav === 'vyreseno' || s.stav === 'preskoceno') {
-      return `<div class="svetlo vyreseno" id="svetlo-${s.id}">${hlava}<div class="hotovo">${s.stav === 'vyreseno' ? '✓ Rozsvíceno' : '→ Přeskočeno'}${s.odpoved ? ` · ${s.typ === 'krystal' ? 'krystaly' : 'odpověď'}: <b>${OMG.esc(s.odpoved)}</b>` : ''}</div></div>`;
+      return `<div class="svetlo vyreseno" id="svetlo-${s.id}">${hlava}<div class="hotovo">${s.stav === 'vyreseno' ? '✓ Rozsvíceno' : '→ Přeskočeno'}${s.odpoved ? ` · ${s.typ === 'krystal' ? 'kódy' : 'odpověď'}: <b>${OMG.esc(s.odpoved)}</b>` : ''}</div>${s.typ === 'info' ? cestaKarta(s) + `<div class="zprava" id="zpr-${s.id}"></div>` : ''}</div>`;
     }
     const media = `${s.audio_url ? `<audio controls preload="none" src="${OMG.esc(s.audio_url)}"></audio>` : ''}`;
     if (s.typ === 'krystal') {
@@ -456,7 +473,7 @@
          <div class="akce">
            ${s.pokusy ? `<span class="pokusu">pokusů: ${s.pokusy}</span>` : ''}
          </div>`;
-    return `<div class="svetlo" id="svetlo-${s.id}">${hlava}<div class="zadani">${OMG.esc(s.zadani || '')}</div>${media}${akce}<div class="zprava" id="zpr-${s.id}"></div></div>`;
+    return `<div class="svetlo" id="svetlo-${s.id}">${hlava}<div class="zadani">${OMG.esc(s.zadani || '')}</div>${media}${akce}<div class="zprava" id="zpr-${s.id}"></div>${s.typ === 'info' ? cestaKarta(s) : ''}</div>`;
   }
 
   // akce na světle
@@ -468,8 +485,8 @@
     const krystaly = akce === 'krystaly' ? [...document.querySelectorAll(`#svetlo-${id} .h-kr`)].map((i) => i.value) : undefined;
     if (akce === 'odpoved' && b.dataset.taj && !odpoved) { zprava(id, 'Nejdřív poskládej písmena.', false); return; }
     if (akce === 'odpoved' && b.dataset.taj) pripravHlas(kapitola(b.dataset.taj));
-    const sPopisem = akce === 'skutek_hotovo' || akce === 'rada_hotovo';
-    const popisEl = sPopisem ? document.getElementById('sk-' + id + '-' + (zid || 'rada')) : null, popis = popisEl ? popisEl.value.trim() : undefined;
+    const sPopisem = akce === 'skutek_hotovo' || akce === 'rada_hotovo' || akce === 'cesta_hotovo';
+    const popisEl = sPopisem ? document.getElementById('sk-' + id + '-' + (zid || (akce === 'cesta_hotovo' ? 'cesta' : 'rada'))) : null, popis = popisEl ? popisEl.value.trim() : undefined;
     if (sPopisem && popis.length < 10) { zprava(zid ? id + '-' + zid : id, 'Napište aspoň jednou větou, co jste udělali.', false); return; }
     if (akce === 'odpoved' && !odpoved) { zprava(id, 'Napiš odpověď.', false); return; }
     if (akce === 'znameni' && !odpoved) { zprava(id + '-' + zid, 'Napiš písmeno, které vám vyšlo.', false); return; }
@@ -502,6 +519,11 @@
       if (akce === 'rada_vyber' || akce === 'rada_hotovo') {
         if (d.vysledek === 'rada_hotovo') zprava(id, 'Děkuju za dobrý skutek. Písmena se zeleným lemem teď stojí na svém místě.', true);
         const el = document.querySelector('#svetlo-' + id + (d.vysledek === 'rada_hotovo' ? ' .pis-jadro' : ' .rada')); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (akce === 'cesta_vyber' || akce === 'cesta_hotovo') {
+        if (d.vysledek === 'cesta_hotovo') zprava(id, 'Děkuju za dobrý skutek. Tady je moje rada.', true);
+        const el = document.querySelector('#svetlo-' + id + ' .rada'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       if (akce === 'znameni_obnov') return;
