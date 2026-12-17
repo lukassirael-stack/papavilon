@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Cormorant+Garamond:wght@500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
-<link rel="stylesheet" href="/styl.css?v=20261213a">
+<link rel="stylesheet" href="/styl.css?v=20261217a">
 </head>
 <body class="page">
 <header class="top">
@@ -317,7 +317,9 @@
       ${radaPoselstvi()}</div>`;
   }
   // Papavilonův hlas při oslavě (podle pořadí kapitoly); připraví se při odeslání tajenky, ať se smí rozeznít sám
-  const HLAS_OSLAVY = { 1: '/audio/papavilon-oslava-1.mp3' };
+  const HLAS_OSLAVY = { 1: '/audio/papavilon-oslava-1.mp3', 4: '/audio/papavilon-oslava-4.mp3' };
+  // Papavilonovo závěrečné slovo po poslední tajence (stejný text, jaký zní v nahrávce)
+  const SLOVO_OSLAVY = { 4: 'Dokázali jste to, poutníci! Všechny čtyři svíčky hoří a moje poselství je celé. Prošli jste Kroměříží, hledali jste, počítali a cestou rozdávali dobré skutky. Právě to je kouzlo Vánoc: světlo, které dáváte dál, se k vám vrací. Teď složte poselství do jedné věty. Ukáže vám místo, kde na vás čeká poklad. Poznáte ho podle mého znamení na dveřích. Vejděte dovnitř, řekněte moje jméno a každý z vás dostane dárek z planety Vilion. Na jeho zadní straně najdete kód. Vraťte se s ním sem do hry, klepněte na Pokračovat a zapište kód každého hráče. Tím jste ve slosování o můj kouzelný artefakt. Děkuji, že jste šli se mnou. Krásné Vánoce vám přeje Papavilon.' };
   let hlas = null;
   function pripravHlas(kp) {
     const src = kp && HLAS_OSLAVY[kp.poradi]; hlas = null; if (!src) return;
@@ -337,7 +339,7 @@
       <img class="oslava-papavilon" src="/img/pozy/papavilon-17-tanci.webp" alt="Papavilon tančí radostí">
       <div class="oslava-stitek">${RADOVE[i] || (i + 1) + '.'} část poselství zapadla!</div>
       <div class="oslava-slova">${OMG.esc(ja.slova || '')}</div>
-      <p class="oslava-rec">„Výborně, poutníci! ${OMG.esc(kp.nazev)} hoří a ${(RADOVE[i] || '').toLowerCase()} část mého poselství je vaše. ${zbyva === 0 ? 'Všechny části jsou pohromadě!' : zbyva === 1 ? 'Čeká na vás ještě jedna.' : zbyva === 2 ? 'Čekají na vás ještě dvě.' : zbyva === 3 ? 'Čekají na vás ještě tři.' : `Čeká na vás ještě ${zbyva} dalších.`}“</p>
+      ${SLOVO_OSLAVY[kp.poradi] ? `<p class="oslava-rec dlouha">„${OMG.esc(SLOVO_OSLAVY[kp.poradi])}“</p>` : `<p class="oslava-rec">„Výborně, poutníci! ${OMG.esc(kp.nazev)} hoří a ${(RADOVE[i] || '').toLowerCase()} část mého poselství je vaše. ${zbyva === 0 ? 'Všechny části jsou pohromadě!' : zbyva === 1 ? 'Čeká na vás ještě jedna.' : zbyva === 2 ? 'Čekají na vás ještě dvě.' : zbyva === 3 ? 'Čekají na vás ještě tři.' : `Čeká na vás ještě ${zbyva} dalších.`}“</p>`}
       ${radaPoselstvi(kp.id)}
       ${zbyva ? `<p class="oslava-dalsi">${rozehrana ? `${OMG.esc(rozehrana.kp.nazev)} je otevřená, další část čeká na tvoji tajenku.` : (dalsi ? `Cesta k další části se otevře ${OMG.datum(dalsi.kp.otevreno_od)}` : '')}</p>` : ''}
       ${HLAS_OSLAVY[kp.poradi] ? '<button type="button" class="btn sec mala oslava-hlas" aria-label="Papavilonův hlas">▶ Poslechni si Papavilona</button>' : ''}
