@@ -434,8 +434,8 @@
     if (s.typ === 'krystal') {
       const hraci = stav.tym.hraci || [];
       return `<div class="svetlo" id="svetlo-${s.id}">${hlava}<div class="zadani">${OMG.esc(s.zadani || '')}</div>${media}
-        <div class="hraci-reg" style="margin-top:14px">${hraci.map((h, i) => `<div class="hrac"><span class="h-c">${i + 1}.</span><span class="h-jm">${OMG.esc(h.jmeno)} <small>(${h.vek})</small></span><input class="h-kr" maxlength="12" inputmode="numeric" placeholder="číslo" value="${OMG.esc(h.krystal || '')}"></div>`).join('')}</div>
-        <div class="akce"><button class="btn mala" data-akce="krystaly" data-id="${s.id}">Zapsat krystaly</button></div><div class="zprava" id="zpr-${s.id}"></div></div>`;
+        <div class="hraci-reg" style="margin-top:14px">${hraci.map((h, i) => `<div class="hrac"><span class="h-c">${i + 1}.</span><span class="h-jm">${OMG.esc(h.jmeno)} <small>(${h.vek})</small></span><input class="h-kr" maxlength="12" inputmode="numeric" autocomplete="off" placeholder="kód" value="${OMG.esc(h.krystal || '')}"></div>`).join('')}</div>
+        <div class="akce"><button class="btn mala" data-akce="krystaly" data-id="${s.id}">Zapsat kódy</button></div><div class="zprava" id="zpr-${s.id}"></div></div>`;
     }
     if (s.typ === 'znameni') {
       return `<div class="svetlo" id="svetlo-${s.id}">${hlava}<div class="zadani">${OMG.esc(s.zadani || '')}</div>${media}${vykresliZnameni(s)}${obnov}<div class="zprava" id="zpr-${s.id}"></div></div>`;
@@ -504,7 +504,7 @@
       }
       if (akce === 'znameni_obnov') return;
       if (d.vysledek === 'spravne' && b.dataset.taj) { oslava(kapitola(b.dataset.taj)); return; }
-      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Krystaly zapsány. Držte palce na 30. 12.!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
+      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Kódy zapsány, jste ve slosování. Držte palce na 30. 12.!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
       else if (d.vysledek === 'spatne' && b.dataset.taj) zprava(id, `Tahle slova Papavilon ještě nepoznává. Na svém místě stojí ${d.mist} z ${d.pismen} písmen.${d.pokusy === 3 ? ' Papavilon teď nabízí radu za dobrý skutek.' : ''}`, false);
       else if (d.vysledek === 'spatne') { zprava(id, 'Tohle to není. Zkus to znovu.', false); const v = document.getElementById('odp-' + id); if (v) { v.value = odpoved; v.focus(); } }
     } catch (err) { zprava(id, err.message, false); b.disabled = false; }

@@ -121,7 +121,7 @@ export default async function handler(req, res) {
     // ── světlo „krystal“: tým zapíše čísla krystalů svých hráčů ───
     if (d.akce === 'krystaly') {
       if (plne.typ !== 'krystal') return res.status(400).json({ chyba: 'Tady se krystaly nezapisují.' });
-      const v = await ulozKrystaly(tym, d.krystaly);
+      const v = await ulozKrystaly(tym, d.krystaly, plne.odpovedi);
       if (v.chyba) return res.status(v.status).json({ chyba: v.chyba });
       return hotovo({ vyreseno_at: ted, body: 0, odpoved: v.hraci.map((h) => `${h.jmeno} ${h.krystal}`).join(', ') });
     }
