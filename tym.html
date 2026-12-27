@@ -97,7 +97,7 @@
   <div class="odkazy"><a href="/pravidla">Pravidla hry</a><a href="/odkaz">Zapomenutý odkaz</a></div>
 </footer>
 
-<script src="/web.js?v=20261123n"></script>
+<script src="/web.js?v=20261227a"></script>
 <script>
 (function(){
   const q = new URLSearchParams(location.search);
@@ -528,7 +528,7 @@
       }
       if (akce === 'znameni_obnov') return;
       if (d.vysledek === 'spravne' && b.dataset.taj) { oslava(kapitola(b.dataset.taj)); return; }
-      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Kódy zapsány, jste ve slosování. Držte palce na 30. 12.!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
+      if (d.vysledek === 'spravne') zprava(id, akce === 'krystaly' ? '✓ Kódy zapsány, jste ve slosování. Držte palce na 31. 12.!' : '✓ Správně! Světlo se rozsvítilo.', true, true);
       else if (d.vysledek === 'spatne' && b.dataset.taj) zprava(id, `Tahle slova Papavilon ještě nepoznává. Na svém místě stojí ${d.mist} z ${d.pismen} písmen.${d.pokusy === 3 ? ' Papavilon teď nabízí radu za dobrý skutek.' : ''}`, false);
       else if (d.vysledek === 'spatne') { zprava(id, 'Tohle to není. Zkus to znovu.', false); const v = document.getElementById('odp-' + id); if (v) { v.value = odpoved; v.focus(); } }
     } catch (err) { zprava(id, err.message, false); b.disabled = false; }
